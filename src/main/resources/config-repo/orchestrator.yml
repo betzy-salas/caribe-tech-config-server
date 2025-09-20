@@ -1,0 +1,124 @@
+external-services:
+  services:
+    validateCustomer:
+      name: validateCustomer
+      url: "http://localhost:8089/customer/status?documentType=${DOCUMENT_SOURCE_TYPE}&documentNumber=${DOCUMENT_SOURCE_NUMBER}"
+      method: GET
+      headers:
+        Accept: application/json
+      responseMapping:
+        customerSourceId: $.customerId
+        exists: $.exists
+        active: $.active
+
+    validateAccount:
+      name: validateAccount
+      url: "http://localhost:8090/account/status?accountType=${ACCOUNT_SOURCE_TYPE}&accountNumber=${ACCOUNT_SOURCE_NUMBER}"
+      method: GET
+      headers:
+        Accept: application/json
+      responseMapping:
+        accountSourceId: $.accountId
+        exists: $.exists
+        active: $.active
+
+    validateTargetCustomer:
+      name: validateTargetCustomer
+      url: "http://localhost:8089/customer/status?documentType=${DOCUMENT_TARGET_TYPE}&documentNumber=${DOCUMENT_TARGET_NUMBER}"
+      method: GET
+      headers:
+        Accept: application/json
+      responseMapping:
+        customerTargetId: $.customerId
+        exists: $.exists
+        active: $.active
+
+    validateTargetAccount:
+      name: validateTargetAccount
+      url: "http://localhost:8090/account/status?accountType=${ACCOUNT_TARGET_TYPE}&accountNumber=${ACCOUNT_TARGET_NUMBER}"
+      method: GET
+      headers:
+        Accept: application/json
+      responseMapping:
+        accountTargetId: $.accountId
+        exists: $.exists
+        active: $.active
+
+    accountSourceProperty:
+      name: accountSourceProperty
+      url: "http://localhost:8090/account/property"
+      method: POST
+      headers:
+        Accept: application/json
+        Content-Type: application/json
+      bodyTemplate: |
+        {
+          "documentType": "${DOCUMENT_SOURCE_TYPE}",
+          "documentNumber": "${DOCUMENT_SOURCE_NUMBER}",
+          "accountType" : "${ACCOUNT_SOURCE_TYPE}",
+          "accountNumber" :"${ACCOUNT_SOURCE_NUMBER}"
+        }
+      responseMapping:
+        propertySource: $.property
+
+    accountTargetProperty:
+      name: accountTargetProperty
+      url: "http://localhost:8090/account/property"
+      method: POST
+      headers:
+        Accept: application/json
+        Content-Type: application/json
+      bodyTemplate: |
+        {
+          "documentType": "${DOCUMENT_TARGET_TYPE}",
+          "documentNumber": "${DOCUMENT_TARGET_NUMBER}",
+          "accountType" : "${ACCOUNT_TARGET_TYPE}",
+          "accountNumber" :"${ACCOUNT_TARGET_NUMBER}"
+        }
+      responseMapping:
+        propertyTarget: $.property
+
+    increaseBalance:
+      name: increaseBalance
+      url: "http://localhost:8090/account/${accountTargetId}/balance/increase"
+      method: POST
+      headers:
+        Accept: application/json
+        Content-Type: application/json
+      bodyTemplate: |
+        {
+          "balance": "${AMOUNT}"
+        }
+      responseMapping:
+        previousTargetBalance: $.previousBalance
+        newTargetBalance: $.newBalance
+
+    decreaseBalance:
+      name: decreaseBalance
+      url: "http://localhost:8090/account/${accountSourceId}/balance/decrease"
+      method: POST
+      headers:
+        Accept: application/json
+        Content-Type: application/json
+      bodyTemplate: |
+        {
+          "balance": "${AMOUNT}"
+        }
+      responseMapping:
+        previousSourceBalance: $.previousBalance
+        newSourceBalance: $.newBalance
+
+
+process-input:
+  mappings:
+    process-transfer-funds:
+      DOCUMENT_SOURCE_TYPE:   $.sourceData.documentSourceType
+      DOCUMENT_SOURCE_NUMBER: $.sourceData.documentSourceNumber
+      ACCOUNT_SOURCE_TYPE:    $.sourceData.accountSourceType
+      ACCOUNT_SOURCE_NUMBER:  $.sourceData.accountSourceNumber
+
+      DOCUMENT_TARGET_TYPE:   $.targetData.documentTargetType
+      DOCUMENT_TARGET_NUMBER: $.targetData.documentTargetNumber
+      ACCOUNT_TARGET_TYPE:    $.targetData.accountTargetType
+      ACCOUNT_TARGET_NUMBER:  $.targetData.accountTargetNumber
+      AMOUNT:                 $.targetData.amount
